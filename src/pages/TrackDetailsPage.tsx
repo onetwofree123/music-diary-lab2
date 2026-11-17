@@ -14,27 +14,33 @@ type TrackDetailsLoadState =
 
 function TrackDetailsPage({ tracks }: TrackDetailsPageProps) {
   const { id } = useParams()
-  
+
+  const trackId = Number(id)
+  if (!id || !Number.isInteger(trackId) || trackId <= 0) {
+    return (
+      <header className="page-header track-page-header">
+        <Link className="back-link" to="/tracks">← Коллекция</Link>
+        <h1>Не удалось загрузить трек</h1>
+        <p role="alert">Некорректный идентификатор трека.</p>
+      </header>
+    )
+  }
+
+  return <TrackDetailsContent key={id} trackId={trackId} tracks={tracks} />
+}
+
+interface TrackDetailsContentProps {
+  trackId: number
+  tracks: Track[]
+}
+
+function TrackDetailsContent({ trackId, tracks }: TrackDetailsContentProps) {
   const [trackState, setTrackState] = useState<TrackDetailsLoadState>({
     status: 'loading',
   })
 
   useEffect(() => {
     let isActive = true
-    const trackId = Number(id)
-
-    if (!id || !Number.isInteger(trackId) || trackId <= 0) {
-      setTrackState({
-        status: 'error',
-        message: 'Некорректный идентификатор трека.',
-      })
-
-      return () => {
-        isActive = false
-      }
-    }
-
-    setTrackState({ status: 'loading' })
 
     getTrackById(trackId)
       .then((loadedTrack) => {
@@ -56,9 +62,9 @@ function TrackDetailsPage({ tracks }: TrackDetailsPageProps) {
     return () => {
       isActive = false
     }
-  }, [id])
+  }, [trackId])
 
-    if (trackState.status === 'loading') {
+  if (trackState.status === 'loading') {
     return <p role="status">Загружаем трек...</p>
   }
 
@@ -66,7 +72,7 @@ function TrackDetailsPage({ tracks }: TrackDetailsPageProps) {
     return (
       <>
         <header className="page-header track-page-header">
-          <Link className="back-link" to="/collection">← Коллекция</Link>
+          <Link className="back-link" to="/tracks">← Коллекция</Link>
           <h1>Не удалось загрузить трек</h1>
           <p role="alert">{trackState.message}</p>
         </header>
@@ -80,7 +86,7 @@ function TrackDetailsPage({ tracks }: TrackDetailsPageProps) {
   return (
     <div className="track-detail-panel">
       <header className="page-header track-page-header">
-        <Link className="back-link" to="/collection">← Коллекция</Link>
+        <Link className="back-link" to="/tracks">← Коллекция</Link>
         <h1>{track.title}</h1>
         <p className="track-page-artist">{track.artist}</p>
       </header>

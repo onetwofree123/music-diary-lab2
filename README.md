@@ -1,75 +1,69 @@
-# React + TypeScript + Vite
+# Music Diary
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Учебное SPA-приложение музыкального дневника на React и TypeScript. Данные треков и записей дневника загружаются из локального mock REST API на JSON Server.
 
-Currently, two official plugins are available:
+## Запуск
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Требуется установленный Node.js и npm.
 
-## React Compiler
+1. Открой терминал в папке проекта `music-diary-lab2` и установи зависимости:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+   ```powershell
+   npm.cmd install
+   ```
 
-## Expanding the ESLint configuration
+2. Запусти mock API в первом терминале:
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+   ```powershell
+   npm.cmd run api
+   ```
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+   API доступно по адресу `http://localhost:3001`.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+3. Во втором терминале, также из папки проекта, запусти клиент:
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+   ```powershell
+   npm.cmd run dev
+   ```
 
+   Vite выведет адрес приложения, обычно `http://localhost:5173`.
+
+Оба сервера должны оставаться запущенными в отдельных терминалах. Остановка через `Ctrl+C`.
+
+## Проверки и команды
+
+```powershell
+npm.cmd run build
+npm.cmd run lint
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Другие npm-скрипты: `dev`, `preview`, `api`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## REST API
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Данные JSON Server хранятся в `db.json`.
 
+| Метод | Путь | Назначение |
+|---|---|---|
+| GET | `/tracks` | Получить список треков |
+| GET | `/tracks/:id` | Получить один трек |
+| GET | `/entries` | Получить записи дневника |
+| POST | `/entries` | Создать запись дневника |
+| PUT | `/entries/:id` | Полностью обновить запись дневника |
+| DELETE | `/entries/:id` | Удалить запись дневника |
+
+Базовый адрес API по умолчанию — `http://localhost:3001`. Чтобы задать другой адрес, создай `.env.local` в корне проекта:
+
+```text
+VITE_API_URL=http://localhost:3001
 ```
+
+## Основные маршруты приложения
+
+- `/` — главная;
+- `/tracks` — коллекция;
+- `/tracks/:id` — детали трека;
+- `/diary` — записи дневника;
+- `/memories` — воспоминания;
+- `/stats` — статистика;
+- `/profile` — профиль.

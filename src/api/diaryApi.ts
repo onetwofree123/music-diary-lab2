@@ -1,6 +1,7 @@
 import type { DiaryEntry } from '../types/diary'
+import { apiBaseUrl } from './config'
 
-const diaryApiUrl = 'http://localhost:3001/entries'
+const diaryApiUrl = `${apiBaseUrl}/entries`
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -70,7 +71,7 @@ export async function createDiaryEntry(entry: DiaryEntry): Promise<DiaryEntry> {
 
 export async function updateDiaryEntry(entry: DiaryEntry): Promise<DiaryEntry> {
   const response = await fetch(`${diaryApiUrl}/${entry.id}`, {
-    method: 'PATCH',
+    method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(entry),
   })

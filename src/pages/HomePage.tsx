@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import SearchBar from '../components/SearchBar'
 import TrackList from '../components/TrackList'
 import type { Track } from '../types/track'
+import { filterTracks } from '../utils/filterTracks'
 
 interface HomePageProps {
   tracks: Track[]
@@ -10,13 +11,7 @@ interface HomePageProps {
 
 function HomePage({ tracks }: HomePageProps) {
   const [query, setQuery] = useState('')
-  const normalizedQuery = query.trim().toLowerCase()
-  const results = tracks.filter((track) =>
-    [track.title, track.artist, ...track.genre]
-      .join(' ')
-      .toLowerCase()
-      .includes(normalizedQuery),
-  )
+  const results = filterTracks(tracks, query)
   const popularTracks = [...tracks]
     .sort((first, second) => second.rating - first.rating)
     .slice(0, 3)
@@ -53,7 +48,7 @@ function HomePage({ tracks }: HomePageProps) {
           записывайте воспоминания и анализируйте свои предпочтения.
         </p>
         <div className="hero-actions">
-          <Link to="/collection" className="primary-button">Смотреть коллекцию</Link>
+          <Link to="/tracks" className="primary-button">Смотреть коллекцию</Link>
           <Link to="/diary" className="secondary-button">Добавить запись</Link>
         </div>
       </section>

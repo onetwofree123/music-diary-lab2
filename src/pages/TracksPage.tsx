@@ -2,6 +2,7 @@ import { useState } from 'react'
 import SearchBar from '../components/SearchBar'
 import TrackList from '../components/TrackList'
 import type { Track } from '../types/track'
+import { filterTracks } from '../utils/filterTracks'
 
 interface TracksPageProps {
   tracks: Track[]
@@ -9,13 +10,7 @@ interface TracksPageProps {
 
 function TracksPage({ tracks }: TracksPageProps) {
   const [query, setQuery] = useState('')
-  const normalizedQuery = query.trim().toLowerCase()
-  const filteredTracks = tracks.filter((track) =>
-    [track.title, track.artist, ...track.genre]
-      .join(' ')
-      .toLowerCase()
-      .includes(normalizedQuery),
-  )
+  const filteredTracks = filterTracks(tracks, query)
 
   return (
     <>
