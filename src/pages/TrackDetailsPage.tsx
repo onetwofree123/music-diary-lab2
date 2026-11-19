@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { getTrackById } from '../api/tracksApi'
 import type { Track } from '../types/track'
+import { usePlayer } from '../hooks/usePlayer'
 
 interface TrackDetailsPageProps {
   tracks: Track[]
@@ -35,6 +36,7 @@ interface TrackDetailsContentProps {
 }
 
 function TrackDetailsContent({ trackId, tracks }: TrackDetailsContentProps) {
+  const { openPlayer, closePlayer } = usePlayer()
   const [trackState, setTrackState] = useState<TrackDetailsLoadState>({
     status: 'loading',
   })
@@ -46,10 +48,16 @@ function TrackDetailsContent({ trackId, tracks }: TrackDetailsContentProps) {
       .then((loadedTrack) => {
         if (isActive) {
           setTrackState({ status: 'success', track: loadedTrack })
+          if (loadedTrack.source === 'yandex' && loadedTrack.sourceUrl) {
+            openPlayer(loadedTrack)
+          } else {
+            closePlayer()
+          }
         }
       })
       .catch((error: unknown) => {
         if (isActive) {
+          closePlayer()
           setTrackState({
             status: 'error',
             message: error instanceof Error
@@ -62,7 +70,7 @@ function TrackDetailsContent({ trackId, tracks }: TrackDetailsContentProps) {
     return () => {
       isActive = false
     }
-  }, [trackId])
+  }, [closePlayer, openPlayer, trackId])
 
   if (trackState.status === 'loading') {
     return <p role="status">Загружаем трек...</p>

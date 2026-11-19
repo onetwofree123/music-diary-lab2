@@ -10,6 +10,7 @@ import ProfilePage from './pages/ProfilePage'
 import StatsPage from './pages/StatsPage'
 import TrackDetailsPage from './pages/TrackDetailsPage'
 import TracksPage from './pages/TracksPage'
+import GlobalPlayer from './components/player/GlobalPlayer'
 
 function App() {
   const tracks = useTracks()
@@ -98,6 +99,7 @@ function App() {
           <Route path="*" element={<p className="empty-message">Страница не найдена.</p>} />
         </Routes>
       </main>
+      <GlobalPlayer />
     </div>
   )
 }

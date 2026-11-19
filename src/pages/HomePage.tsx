@@ -13,8 +13,13 @@ function HomePage({ tracks }: HomePageProps) {
   const [query, setQuery] = useState('')
   const results = filterTracks(tracks, query)
   const popularTracks = [...tracks]
-    .sort((first, second) => second.rating - first.rating)
-    .slice(0, 3)
+  .filter((track) => track.isFeatured)
+  .sort(
+    (first, second) =>
+      (first.featuredOrder ?? Number.MAX_SAFE_INTEGER)
+      - (second.featuredOrder ?? Number.MAX_SAFE_INTEGER),
+  )
+  .slice(0, 3)
 
   return (
     <>

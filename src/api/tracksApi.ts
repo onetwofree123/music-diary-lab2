@@ -19,6 +19,17 @@ function isTrack(value: unknown): value is Track {
     && typeof track.album === 'string'
     && typeof track.releaseDate === 'string'
     && typeof track.description === 'string'
+    && (track.source === undefined
+      || track.source === 'local'
+      || track.source === 'yandex'
+      || track.source === 'youtube')
+    && (track.sourceUrl === undefined || typeof track.sourceUrl === 'string')
+    && (track.yandexTrackId === undefined || typeof track.yandexTrackId === 'string')
+    && (track.yandexAlbumId === undefined || typeof track.yandexAlbumId === 'string')
+    && (track.isFeatured === undefined || typeof track.isFeatured === 'boolean')
+    && (track.featuredOrder === undefined || typeof track.featuredOrder === 'number')
+    && (track.isFavorite === undefined || typeof track.isFavorite === 'boolean')
+    && (track.addedAt === undefined || typeof track.addedAt === 'string')
 }
 
 export async function getTracks(): Promise<Track[]> {
