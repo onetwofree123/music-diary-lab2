@@ -21,8 +21,9 @@ export function isDiaryEntry(value: unknown): value is DiaryEntry {
   )
 
   return typeof value.id === 'number'
-    && typeof value.trackTitle === 'string'
-    && typeof value.artist === 'string'
+    && typeof value.trackId === 'number'
+    && Number.isInteger(value.trackId)
+    && value.trackId > 0
     && typeof value.dateHeard === 'string'
     && typeof value.rating === 'number'
     && typeof value.emotion === 'string'

@@ -1,4 +1,4 @@
-const maxFileSize = 10 * 1024 * 1024
+const maxFileSize = 2 * 1024 * 1024
 const maxImageDimension = 1200
 
 function readBlobAsDataUrl(blob: Blob): Promise<string> {
@@ -22,7 +22,7 @@ export async function readImage(file: File): Promise<string> {
   }
 
   if (file.size > maxFileSize) {
-    throw new Error('Размер изображения не должен превышать 10 МБ.')
+    throw new Error('Размер изображения не должен превышать 2 МБ.')
   }
 
   if (file.type === 'image/gif') {

@@ -1,9 +1,12 @@
 import { useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import type { DiaryEntry } from '../../types/diary'
+import type { Track } from '../../types/track'
 import { readImage } from '../../utils/readImage'
 
 interface EntryFormProps {
+  tracks: Track[]
+  initialTrackId?: number
   editingEntry: DiaryEntry | null
   onSave: (entry: DiaryEntry) => Promise<void>
   onSaved: () => void
@@ -11,8 +14,7 @@ interface EntryFormProps {
 }
 
 interface EntryFormValues {
-  trackTitle: string
-  artist: string
+  trackId: string
   dateHeard: string
   rating: string
   emotion: string
@@ -21,21 +23,35 @@ interface EntryFormValues {
   memoryDescription: string
 }
 
-const emptyValues: EntryFormValues = {
-  trackTitle: '',
-  artist: '',
-  dateHeard: '',
-  rating: '',
-  emotion: '',
-  notes: '',
-  memoryPlace: '',
-  memoryDescription: '',
+function getTodayDate(): string {
+  const today = new Date()
+  const year = today.getFullYear()
+  const month = String(today.getMonth() + 1).padStart(2, '0')
+  const day = String(today.getDate()).padStart(2, '0')
+
+  return `${year}-${month}-${day}`
+}
+
+function createEmptyValues(
+  tracks: Track[],
+  initialTrackId?: number,
+): EntryFormValues {
+  const selectedTrackExists = tracks.some((track) => track.id === initialTrackId)
+
+  return {
+    trackId: selectedTrackExists ? String(initialTrackId) : '',
+    dateHeard: getTodayDate(),
+    rating: '',
+    emotion: '',
+    notes: '',
+    memoryPlace: '',
+    memoryDescription: '',
+  }
 }
 
 function entryToValues(entry: DiaryEntry): EntryFormValues {
   return {
-    trackTitle: entry.trackTitle,
-    artist: entry.artist,
+    trackId: String(entry.trackId),
     dateHeard: entry.dateHeard,
     rating: String(entry.rating),
     emotion: entry.emotion,
@@ -45,9 +61,18 @@ function entryToValues(entry: DiaryEntry): EntryFormValues {
   }
 }
 
-function EntryForm({ editingEntry, onSave, onSaved, onCancelEdit }: EntryFormProps) {
+function EntryForm({
+  tracks,
+  initialTrackId,
+  editingEntry,
+  onSave,
+  onSaved,
+  onCancelEdit,
+}: EntryFormProps) {
   const [values, setValues] = useState<EntryFormValues>(
-    editingEntry ? entryToValues(editingEntry) : emptyValues,
+    editingEntry
+      ? entryToValues(editingEntry)
+      : createEmptyValues(tracks, initialTrackId),
   )
   const [photo, setPhoto] = useState<string | undefined>(editingEntry?.memory?.photo)
   const [formError, setFormError] = useState('')
@@ -72,15 +97,22 @@ function EntryForm({ editingEntry, onSave, onSaved, onCancelEdit }: EntryFormPro
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
     const rating = Number(values.rating)
+    const selectedTrackId = values.trackId || (
+      initialTrackId !== undefined && tracks.some((track) => track.id === initialTrackId)
+        ? String(initialTrackId)
+        : ''
+    )
+    const selectedTrack = tracks.find(
+      (track) => track.id === Number(selectedTrackId),
+    )
 
     if (
-      !values.trackTitle.trim()
-      || !values.artist.trim()
+      !selectedTrack
       || !values.dateHeard
       || !values.emotion
       || !values.notes.trim()
     ) {
-      setFormError('Заполните все обязательные поля.')
+      setFormError('Выберите трек и заполните все обязательные поля.')
       return
     }
 
@@ -92,8 +124,7 @@ function EntryForm({ editingEntry, onSave, onSaved, onCancelEdit }: EntryFormPro
     const hasMemory = Boolean(values.memoryPlace.trim() || values.memoryDescription.trim() || photo)
     const entry: DiaryEntry = {
       id: editingEntry?.id ?? Date.now(),
-      trackTitle: values.trackTitle.trim(),
-      artist: values.artist.trim(),
+      trackId: selectedTrack.id,
       dateHeard: values.dateHeard,
       rating,
       emotion: values.emotion,
@@ -121,27 +152,29 @@ function EntryForm({ editingEntry, onSave, onSaved, onCancelEdit }: EntryFormPro
   return (
     <form className="diary-form" onSubmit={handleSubmit}>
       <div className="form-grid">
-        <div className="form-field">
-          <label htmlFor="track-name">Название трека</label>
-          <input
-            id="track-name"
-            type="text"
+        <div className="form-field full-width">
+          <label htmlFor="track-id">Трек</label>
+          <select
+            id="track-id"
             required
-            value={values.trackTitle}
-            placeholder="Например: Neon Skyline"
-            onChange={(event) => updateField('trackTitle', event.target.value)}
-          />
-        </div>
-        <div className="form-field">
-          <label htmlFor="artist-name">Исполнитель</label>
-          <input
-            id="artist-name"
-            type="text"
-            required
-            value={values.artist}
-            placeholder="Например: Static Rooms"
-            onChange={(event) => updateField('artist', event.target.value)}
-          />
+            disabled={tracks.length === 0}
+            value={values.trackId || (
+              initialTrackId !== undefined && tracks.some((track) => track.id === initialTrackId)
+                ? String(initialTrackId)
+                : ''
+            )}
+            onChange={(event) => updateField('trackId', event.target.value)}
+          >
+            <option value="">Выберите трек</option>
+            {tracks.map((track) => (
+              <option key={track.id} value={track.id}>
+                {track.title} — {track.artist}
+              </option>
+            ))}
+          </select>
+          {tracks.length === 0 && (
+            <p role="status">Список треков пока недоступен.</p>
+          )}
         </div>
         <div className="form-field">
           <label htmlFor="date-heard">Дата знакомства</label>
@@ -215,7 +248,7 @@ function EntryForm({ editingEntry, onSave, onSaved, onCancelEdit }: EntryFormPro
                 onChange={(event) => void handlePhotoChange(event)}
               />
               <small className="field-hint">
-                Максимум 10 МБ; фото уменьшается до 1200 пикселей, а GIF сохраняет анимацию.
+                Максимум 2 МБ; фото уменьшается до 1200 пикселей, а GIF сохраняет анимацию.
               </small>
               {photo && (
                 <>
@@ -248,7 +281,11 @@ function EntryForm({ editingEntry, onSave, onSaved, onCancelEdit }: EntryFormPro
       </div>
       {formError && <p className="form-error" role="alert">{formError}</p>}
       <div className="form-actions">
-        <button type="submit" className="primary-button" disabled={isSaving}>
+        <button
+          type="submit"
+          className="primary-button"
+          disabled={isSaving || tracks.length === 0}
+        >
           {isSaving ? 'Сохраняем...' : editingEntry ? 'Сохранить изменения' : 'Сохранить запись'}
         </button>
         {editingEntry && (

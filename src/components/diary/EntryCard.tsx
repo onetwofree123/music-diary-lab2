@@ -1,17 +1,26 @@
 import type { DiaryEntry } from '../../types/diary'
+import type { Track } from '../../types/track'
+import { Link } from 'react-router-dom'
 
 interface EntryCardProps {
   entry: DiaryEntry
+  track?: Track
   isDeleting: boolean
   onEdit: (entry: DiaryEntry) => void
   onDelete: (id: number) => void
 }
 
-function EntryCard({ entry, isDeleting, onEdit, onDelete }: EntryCardProps) {
+function EntryCard({ entry, track, isDeleting, onEdit, onDelete }: EntryCardProps) {
   return (
-    <article className="saved-entry">
+    <article className="saved-entry" id={`entry-${entry.id}`}>
       <div className="saved-entry-header">
-        <strong>{entry.trackTitle} — {entry.artist}</strong>
+        <strong>
+          {track ? (
+            <Link to={`/tracks/${track.id}`}>{track.title} — {track.artist}</Link>
+          ) : (
+            `Трек ${entry.trackId}`
+          )}
+        </strong>
         <span>{entry.emotion}</span>
       </div>
       <p className="saved-entry-meta">{entry.dateHeard} · Оценка: {entry.rating}</p>

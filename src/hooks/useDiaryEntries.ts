@@ -6,12 +6,68 @@ import {
   isDiaryEntry,
   updateDiaryEntry,
 } from '../api/diaryApi'
+import { getTracks } from '../api/tracksApi'
 import type { DiaryEntry } from '../types/diary'
+import type { Track } from '../types/track'
 
 export type DiaryEntriesState =
   | { status: 'loading' }
   | { status: 'success' }
   | { status: 'error'; message: string }
+
+interface LegacyDiaryEntry extends Omit<DiaryEntry, 'trackId'> {
+  trackTitle: string
+  artist: string
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isLegacyDiaryEntry(value: unknown): value is LegacyDiaryEntry {
+  if (
+    !isRecord(value)
+    || typeof value.trackTitle !== 'string'
+    || typeof value.artist !== 'string'
+  ) {
+    return false
+  }
+
+  return isDiaryEntry({ ...value, trackId: 1 })
+}
+
+function normalizeLegacyDiaryEntry(value: unknown, tracks: Track[]): DiaryEntry {
+  if (isDiaryEntry(value)) {
+    return value
+  }
+
+  if (!isLegacyDiaryEntry(value)) {
+    throw new Error('Сохранённая запись дневника имеет неверный формат.')
+  }
+
+  const normalize = (text: string) => text.trim().toLocaleLowerCase()
+  const track = tracks.find(
+    (item) =>
+      normalize(item.title) === normalize(value.trackTitle)
+      && normalize(item.artist) === normalize(value.artist),
+  )
+
+  if (!track) {
+    throw new Error(
+      `Не удалось найти трек «${value.trackTitle}» — ${value.artist} для старой записи.`,
+    )
+  }
+
+  return {
+    id: value.id,
+    trackId: track.id,
+    dateHeard: value.dateHeard,
+    rating: value.rating,
+    emotion: value.emotion,
+    notes: value.notes,
+    ...(value.memory && { memory: value.memory }),
+  }
+}
 
 async function loadAndMigrateDiaryEntries(): Promise<DiaryEntry[]> {
   const apiEntries = await getDiaryEntries()
@@ -22,11 +78,15 @@ async function loadAndMigrateDiaryEntries(): Promise<DiaryEntry[]> {
   }
 
   const parsedEntries: unknown = JSON.parse(savedEntries)
-  if (!Array.isArray(parsedEntries) || !parsedEntries.every(isDiaryEntry)) {
+  if (!Array.isArray(parsedEntries)) {
     throw new Error('Сохранённые локально записи имеют неверный формат.')
   }
 
-  const missingEntries = parsedEntries.filter(
+  const tracks = await getTracks()
+  const normalizedEntries = parsedEntries.map(
+    (entry) => normalizeLegacyDiaryEntry(entry, tracks),
+  )
+  const missingEntries = normalizedEntries.filter(
     (storedEntry) => !apiEntries.some((apiEntry) => apiEntry.id === storedEntry.id),
   )
   const migratedEntries = await Promise.all(missingEntries.map(createDiaryEntry))

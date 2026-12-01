@@ -1,10 +1,13 @@
 import type { DiaryEntry } from '../../types/diary'
+import type { Track } from '../../types/track'
 import EntryCard from './EntryCard'
 
 interface EntryListProps {
   entries: DiaryEntry[]
+  tracks: Track[]
   loading: boolean
   error: string
+  emptyMessage?: string
   deletingId: number | null
   onRetry: () => void
   onEdit: (entry: DiaryEntry) => void
@@ -13,8 +16,10 @@ interface EntryListProps {
 
 function EntryList({
   entries,
+  tracks,
   loading,
   error,
+  emptyMessage = 'Записей пока нет.',
   deletingId,
   onRetry,
   onEdit,
@@ -36,7 +41,7 @@ function EntryList({
   }
 
   if (entries.length === 0) {
-    return <p className="empty-message">Записей пока нет.</p>
+    return <p className="empty-message">{emptyMessage}</p>
   }
 
   return (
@@ -45,6 +50,7 @@ function EntryList({
         <EntryCard
           key={entry.id}
           entry={entry}
+          track={tracks.find((track) => track.id === entry.trackId)}
           isDeleting={deletingId === entry.id}
           onEdit={onEdit}
           onDelete={onDelete}

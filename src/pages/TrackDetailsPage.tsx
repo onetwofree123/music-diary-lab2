@@ -6,6 +6,9 @@ import { usePlayer } from '../hooks/usePlayer'
 
 interface TrackDetailsPageProps {
   tracks: Track[]
+  collectionTrackIds: number[]
+  isCollectionActionDisabled: boolean
+  onToggleCollection: (trackId: number) => void
 }
 
 type TrackDetailsLoadState =
@@ -13,29 +16,52 @@ type TrackDetailsLoadState =
   | { status: 'success'; track: Track }
   | { status: 'error'; message: string }
 
-function TrackDetailsPage({ tracks }: TrackDetailsPageProps) {
+function TrackDetailsPage({
+  tracks,
+  collectionTrackIds,
+  isCollectionActionDisabled,
+  onToggleCollection,
+}: TrackDetailsPageProps) {
   const { id } = useParams()
 
   const trackId = Number(id)
   if (!id || !Number.isInteger(trackId) || trackId <= 0) {
     return (
       <header className="page-header track-page-header">
-        <Link className="back-link" to="/tracks">← Коллекция</Link>
+        <Link className="back-link" to="/">← Каталог треков</Link>
         <h1>Не удалось загрузить трек</h1>
         <p role="alert">Некорректный идентификатор трека.</p>
       </header>
     )
   }
 
-  return <TrackDetailsContent key={id} trackId={trackId} tracks={tracks} />
+  return (
+    <TrackDetailsContent
+      key={id}
+      trackId={trackId}
+      tracks={tracks}
+      isInCollection={collectionTrackIds.includes(trackId)}
+      isCollectionActionDisabled={isCollectionActionDisabled}
+      onToggleCollection={onToggleCollection}
+    />
+  )
 }
 
 interface TrackDetailsContentProps {
   trackId: number
   tracks: Track[]
+  isInCollection: boolean
+  isCollectionActionDisabled: boolean
+  onToggleCollection: (trackId: number) => void
 }
 
-function TrackDetailsContent({ trackId, tracks }: TrackDetailsContentProps) {
+function TrackDetailsContent({
+  trackId,
+  tracks,
+  isInCollection,
+  isCollectionActionDisabled,
+  onToggleCollection,
+}: TrackDetailsContentProps) {
   const { openPlayer, closePlayer } = usePlayer()
   const [trackState, setTrackState] = useState<TrackDetailsLoadState>({
     status: 'loading',
@@ -80,7 +106,7 @@ function TrackDetailsContent({ trackId, tracks }: TrackDetailsContentProps) {
     return (
       <>
         <header className="page-header track-page-header">
-          <Link className="back-link" to="/tracks">← Коллекция</Link>
+          <Link className="back-link" to="/">← Каталог треков</Link>
           <h1>Не удалось загрузить трек</h1>
           <p role="alert">{trackState.message}</p>
         </header>
@@ -94,7 +120,7 @@ function TrackDetailsContent({ trackId, tracks }: TrackDetailsContentProps) {
   return (
     <div className="track-detail-panel">
       <header className="page-header track-page-header">
-        <Link className="back-link" to="/tracks">← Коллекция</Link>
+        <Link className="back-link" to="/">← Каталог треков</Link>
         <h1>{track.title}</h1>
         <p className="track-page-artist">{track.artist}</p>
       </header>
@@ -111,6 +137,24 @@ function TrackDetailsContent({ trackId, tracks }: TrackDetailsContentProps) {
             <div><dt>Оценка</dt><dd>{track.rating} / 10</dd></div>
             <div><dt>Длительность</dt><dd>{track.duration}</dd></div>
           </dl>
+          <div className="track-detail-actions">
+            <Link className="primary-button" to={`/diary?trackId=${track.id}`}>
+              Добавить запись в дневник
+            </Link>
+            <button
+              className="secondary-button"
+              type="button"
+              disabled={isCollectionActionDisabled}
+              aria-pressed={isInCollection}
+              onClick={() => onToggleCollection(track.id)}
+            >
+              {isCollectionActionDisabled
+                ? 'Сохраняем...'
+                : isInCollection
+                  ? 'Убрать из коллекции'
+                  : 'Добавить в коллекцию'}
+            </button>
+          </div>
         </div>
         <nav className="track-navigation" aria-label="Переключение между треками">
           {trackIndex > 0 ? (

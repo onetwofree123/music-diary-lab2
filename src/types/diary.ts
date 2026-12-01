@@ -6,8 +6,7 @@ export interface DiaryMemory {
 
 export interface DiaryEntry {
   id: number
-  trackTitle: string
-  artist: string
+  trackId: number
   dateHeard: string
   rating: number
   emotion: string

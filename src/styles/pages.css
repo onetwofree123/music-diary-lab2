@@ -3,9 +3,9 @@
 .hero-text { margin: 0 0 20px; font-size: 1.2rem; line-height: 1.6; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
 .global-search { max-width: 720px; margin-bottom: 8px; }
-.popular-section { margin-top: 34px; }
-.popular-section h2 { margin: 0 0 18px; font-size: 1.55rem; }
-.popular-section .track-card { min-width: 0; }
+.catalog-section { margin-top: 34px; }
+.catalog-section h2 { margin: 0 0 18px; font-size: 1.55rem; }
+.catalog-section .track-card { min-width: 0; }
 
 .saved-entries-wrapper { margin-top: 30px; }
 .saved-entries-toggle {
