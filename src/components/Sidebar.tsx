@@ -15,7 +15,6 @@ function Sidebar() {
         <NavLink className="nav-link" to="/collection">Моя коллекция</NavLink>
         <NavLink className="nav-link" to="/diary">Дневник</NavLink>
         <NavLink className="nav-link" to="/memories">Воспоминания</NavLink>
-        <NavLink className="nav-link" to="/stats">Статистика</NavLink>
         <NavLink className="nav-link" to="/profile">Профиль</NavLink>
       </nav>
     </aside>

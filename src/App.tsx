@@ -9,7 +9,6 @@ import DiaryPage from './pages/DiaryPage'
 import HomePage from './pages/HomePage'
 import MemoriesPage from './pages/MemoriesPage'
 import ProfilePage from './pages/ProfilePage'
-import StatsPage from './pages/StatsPage'
 import TrackDetailsPage from './pages/TrackDetailsPage'
 import GlobalPlayer from './components/player/GlobalPlayer'
 
@@ -120,23 +119,6 @@ function App() {
                   entries={diary.entries}
                   tracks={tracks.state.status === 'success' ? tracks.state.tracks : []}
                 />
-              )
-            }
-          />
-          <Route
-            path="/stats"
-            element={
-              diary.state.status === 'loading' ? (
-                <p role="status">Загружаем статистику...</p>
-              ) : diary.state.status === 'error' ? (
-                <div role="alert">
-                  <p>{diary.state.message}</p>
-                  <button className="primary-button" type="button" onClick={diary.retry}>
-                    Повторить загрузку
-                  </button>
-                </div>
-              ) : (
-                <StatsPage entries={diary.entries} />
               )
             }
           />
