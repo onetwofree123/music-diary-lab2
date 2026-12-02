@@ -1,7 +1,7 @@
 import type { DiaryEntry } from '../types/diary'
-import { apiBaseUrl } from './config'
+import { nestApiUrl } from './config'
 
-const diaryApiUrl = `${apiBaseUrl}/entries`
+const diaryApiUrl = `${nestApiUrl}/entries`
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -60,11 +60,22 @@ export async function getDiaryEntries(): Promise<DiaryEntry[]> {
   return data
 }
 
+function toEntryPayload(entry: DiaryEntry) {
+  return {
+    trackId: entry.trackId,
+    dateHeard: entry.dateHeard,
+    rating: entry.rating,
+    emotion: entry.emotion,
+    notes: entry.notes,
+    ...(entry.memory !== undefined ? { memory: entry.memory } : {}),
+  }
+}
+
 export async function createDiaryEntry(entry: DiaryEntry): Promise<DiaryEntry> {
   const response = await fetch(diaryApiUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(entry),
+    body: JSON.stringify(toEntryPayload(entry)),
   })
 
   return readEntryResponse(response, 'Не удалось создать запись')
@@ -72,9 +83,9 @@ export async function createDiaryEntry(entry: DiaryEntry): Promise<DiaryEntry> {
 
 export async function updateDiaryEntry(entry: DiaryEntry): Promise<DiaryEntry> {
   const response = await fetch(`${diaryApiUrl}/${entry.id}`, {
-    method: 'PUT',
+    method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(entry),
+    body: JSON.stringify(toEntryPayload(entry)),
   })
 
   return readEntryResponse(response, 'Не удалось обновить запись')

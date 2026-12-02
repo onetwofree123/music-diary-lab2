@@ -1,7 +1,7 @@
 import type { Profile } from '../types/profile'
-import { apiBaseUrl } from './config'
+import { jsonServerApiUrl } from './config'
 
-const profileUrl = `${apiBaseUrl}/profile`
+const profileUrl = `${jsonServerApiUrl}/profile`
 
 function isProfile(value: unknown): value is Profile {
   if (typeof value !== 'object' || value === null) {

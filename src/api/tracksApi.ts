@@ -1,5 +1,5 @@
 import type { Track } from '../types/track'
-import { apiBaseUrl } from './config'
+import { nestApiUrl } from './config'
 
 function isTrack(value: unknown): value is Track {
   if (typeof value !== 'object' || value === null) {
@@ -33,7 +33,7 @@ function isTrack(value: unknown): value is Track {
 }
 
 export async function getTracks(): Promise<Track[]> {
-  const response = await fetch(`${apiBaseUrl}/tracks`)
+  const response = await fetch(`${nestApiUrl}/tracks`)
 
   if (!response.ok) {
     throw new Error(`Не удалось загрузить треки: HTTP ${response.status}`)
@@ -49,7 +49,7 @@ export async function getTracks(): Promise<Track[]> {
 }
 
 export async function getTrackById(id: number): Promise<Track> {
-  const response = await fetch(`${apiBaseUrl}/tracks/${id}`)
+  const response = await fetch(`${nestApiUrl}/tracks/${id}`)
 
   if (!response.ok) {
     throw new Error(`Не удалось загрузить трек: HTTP ${response.status}`)

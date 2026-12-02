@@ -1,7 +1,7 @@
 import type { CollectionItem } from '../types/collection'
-import { apiBaseUrl } from './config'
+import { jsonServerApiUrl } from './config'
 
-const collectionUrl = `${apiBaseUrl}/collection`
+const collectionUrl = `${jsonServerApiUrl}/collection`
 
 function isCollectionItem(value: unknown): value is CollectionItem {
   if (typeof value !== 'object' || value === null) {
