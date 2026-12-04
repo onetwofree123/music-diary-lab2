@@ -1,7 +1,7 @@
 import type { CollectionItem } from '../types/collection'
-import { jsonServerApiUrl } from './config'
+import { nestApiUrl } from './config'
 
-const collectionUrl = `${jsonServerApiUrl}/collection`
+const collectionUrl = `${nestApiUrl}/collection`
 
 function isCollectionItem(value: unknown): value is CollectionItem {
   if (typeof value !== 'object' || value === null) {
@@ -32,11 +32,7 @@ export async function addTrackToCollection(trackId: number): Promise<CollectionI
   const response = await fetch(collectionUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      id: trackId,
-      trackId,
-      addedAt: new Date().toISOString(),
-    }),
+    body: JSON.stringify({ trackId }),
   })
 
   if (!response.ok) {
