@@ -71,6 +71,11 @@ function toEntryPayload(entry: DiaryEntry) {
   }
 }
 
+function toUpdateEntryPayload(entry: DiaryEntry) {
+  const payload = toEntryPayload(entry)
+  return entry.memory === undefined ? { ...payload, memory: null } : payload
+}
+
 export async function createDiaryEntry(entry: DiaryEntry): Promise<DiaryEntry> {
   const response = await fetch(diaryApiUrl, {
     method: 'POST',
@@ -85,7 +90,7 @@ export async function updateDiaryEntry(entry: DiaryEntry): Promise<DiaryEntry> {
   const response = await fetch(`${diaryApiUrl}/${entry.id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(toEntryPayload(entry)),
+    body: JSON.stringify(toUpdateEntryPayload(entry)),
   })
 
   return readEntryResponse(response, 'Не удалось обновить запись')

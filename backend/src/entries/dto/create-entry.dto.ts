@@ -91,9 +91,9 @@ export class UpdateEntryDto {
   @IsNotEmpty()
   notes?: string;
 
-  @ApiPropertyOptional({ type: () => CreateDiaryMemoryDto })
+  @ApiPropertyOptional({ type: () => CreateDiaryMemoryDto, nullable: true })
   @IsOptional()
   @ValidateNested()
   @Type(() => CreateDiaryMemoryDto)
-  memory?: CreateDiaryMemoryDto;
+  memory?: CreateDiaryMemoryDto | null;
 }

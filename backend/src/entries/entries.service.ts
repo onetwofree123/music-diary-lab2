@@ -176,7 +176,12 @@ export class EntriesService {
           throw new NotFoundException(`Запись с id ${id} не найдена`);
         }
 
-        if (dto.memory) {
+        if (dto.memory === null) {
+          await client.query(
+            'DELETE FROM diary_memories WHERE entry_id = $1',
+            [id],
+          );
+        } else if (dto.memory !== undefined) {
           await client.query(
             `INSERT INTO diary_memories
               (entry_id, place, description, photo)
