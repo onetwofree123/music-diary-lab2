@@ -22,7 +22,7 @@ export class CollectionController {
   @Get()
   @ApiOperation({ summary: 'Получить личную коллекцию' })
   @ApiResponse({ status: 200, description: 'Коллекция получена.' })
-  findAll(): CollectionItem[] {
+  findAll(): Promise<CollectionItem[]> {
     return this.collectionService.findAll();
   }
 
@@ -32,7 +32,7 @@ export class CollectionController {
   @ApiResponse({ status: 400, description: 'Некорректный ID трека.' })
   @ApiResponse({ status: 404, description: 'Трек не найден.' })
   @ApiResponse({ status: 409, description: 'Трек уже находится в коллекции.' })
-  create(@Body() dto: CreateCollectionItemDto): CollectionItem {
+  create(@Body() dto: CreateCollectionItemDto): Promise<CollectionItem> {
     return this.collectionService.create(dto);
   }
 
@@ -42,7 +42,7 @@ export class CollectionController {
   @ApiResponse({ status: 204, description: 'Трек удалён из коллекции.' })
   @ApiResponse({ status: 400, description: 'Некорректный ID трека.' })
   @ApiResponse({ status: 404, description: 'Трек не найден в коллекции.' })
-  remove(@Param('trackId', ParseIntPipe) trackId: number): void {
-    this.collectionService.remove(trackId);
+  remove(@Param('trackId', ParseIntPipe) trackId: number): Promise<void> {
+    return this.collectionService.remove(trackId);
   }
 }

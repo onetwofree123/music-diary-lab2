@@ -23,7 +23,7 @@ export class EntriesController {
   @Get()
   @ApiOperation({ summary: 'Получить список записей дневника' })
   @ApiResponse({ status: 200, description: 'Список записей получен.' })
-  findAll(): DiaryEntry[] {
+  findAll(): Promise<DiaryEntry[]> {
     return this.entriesService.findAll();
   }
 
@@ -32,7 +32,7 @@ export class EntriesController {
   @ApiResponse({ status: 200, description: 'Запись найдена.' })
   @ApiResponse({ status: 400, description: 'Некорректный ID записи.' })
   @ApiResponse({ status: 404, description: 'Запись не найдена.' })
-  findOne(@Param('id', ParseIntPipe) id: number): DiaryEntry {
+  findOne(@Param('id', ParseIntPipe) id: number): Promise<DiaryEntry> {
     return this.entriesService.findOne(id);
   }
 
@@ -41,7 +41,7 @@ export class EntriesController {
   @ApiResponse({ status: 201, description: 'Запись создана.' })
   @ApiResponse({ status: 400, description: 'Данные записи не прошли проверку.' })
   @ApiResponse({ status: 404, description: 'Указанный трек не найден.' })
-  create(@Body() dto: CreateEntryDto): DiaryEntry {
+  create(@Body() dto: CreateEntryDto): Promise<DiaryEntry> {
     return this.entriesService.create(dto);
   }
 
@@ -53,7 +53,7 @@ export class EntriesController {
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateEntryDto,
-  ): DiaryEntry {
+  ): Promise<DiaryEntry> {
     return this.entriesService.update(id, dto);
   }
 
@@ -63,7 +63,7 @@ export class EntriesController {
   @ApiResponse({ status: 204, description: 'Запись удалена.' })
   @ApiResponse({ status: 400, description: 'Некорректный ID записи.' })
   @ApiResponse({ status: 404, description: 'Запись не найдена.' })
-  remove(@Param('id', ParseIntPipe) id: number): void {
-    this.entriesService.remove(id);
+  remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
+    return this.entriesService.remove(id);
   }
 }

@@ -19,7 +19,7 @@ export class TracksController {
   @Get()
   @ApiOperation({ summary: 'Получить список треков' })
   @ApiResponse({ status: 200, description: 'Список треков получен.' })
-  findAll(): Track[] {
+  findAll(): Promise<Track[]>  {
     return this.tracksService.findAll();
   }
 
@@ -28,7 +28,7 @@ export class TracksController {
   @ApiResponse({ status: 200, description: 'Трек найден.' })
   @ApiResponse({ status: 400, description: 'Некорректный ID трека.' })
   @ApiResponse({ status: 404, description: 'Трек не найден.' })
-  findOne(@Param('id', ParseIntPipe) id: number): Track {
+  findOne(@Param('id', ParseIntPipe) id: number): Promise<Track> {
     return this.tracksService.findOne(id);
   }
 
@@ -36,7 +36,7 @@ export class TracksController {
   @ApiOperation({ summary: 'Добавить трек в каталог' })
   @ApiResponse({ status: 201, description: 'Трек создан.' })
   @ApiResponse({ status: 400, description: 'Данные трека не прошли проверку.' })
-  create(@Body() dto: CreateTrackDto): Track {
+  create(@Body() dto: CreateTrackDto): Promise<Track> {
     return this.tracksService.create(dto);
   }
 }

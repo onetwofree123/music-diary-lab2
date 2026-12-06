@@ -1,83 +1,226 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type { PoolClient, QueryResultRow } from 'pg';
+import { DatabaseService } from '../database/database.service.js';
 import { TracksService } from '../tracks/tracks.service.js';
 import type { CreateEntryDto, UpdateEntryDto } from './dto/create-entry.dto.js';
 import type { DiaryEntry } from './entry.interface.js';
 
-@Injectable()
-export class EntriesService {
-  private readonly entries: DiaryEntry[] = [
-  {
-    id: 1793719110499,
-    trackId: 2,
-    dateHeard: '2026-02-13',
-    rating: 10,
-    emotion: 'вдохновение',
-    notes: `Прекрасная песня, ее автор идеально описал отношение к ней: "Нравится ли мне эта песня до сих пор? Очень нравится. Она прекрасна. Прогрессия в начале, то, как аккорд переходит из одного состояния в другое, а меняется только средняя нота, — это так похоже на меня. Я всегда возвращаюсь к этой атмосфере. Так что да, мне по-прежнему нравится эта песня, текст, все в ней. Энергия, которую привносит рэп после бриджа, действительно особенная."`,
-    memory: {
-      place: 'Иркутск',
-      description: 'Впервые обратила на нее внимание после попавшегося в интернете кавера в исполнении Veda J. Безумно понравилось эта версия.',
-      photo: '/assets/images/diary-memory.jpg',
-    },
-  },
-];
+interface EntryRow extends QueryResultRow {
+  id: string;
+  track_id: number;
+  date_heard: string;
+  rating: number;
+  emotion: string;
+  notes: string;
+  memory_place: string | null;
+  memory_description: string | null;
+  memory_photo: string | null;
+}
 
-  constructor(private readonly tracksService: TracksService) {}
+interface InsertedIdRow extends QueryResultRow {
+  id: string;
+}
 
-  findAll(): DiaryEntry[] {
-    return this.entries;
+const ENTRY_SELECT = `
+  SELECT
+    e.id,
+    e.track_id,
+    e.date_heard::text AS date_heard,
+    e.rating::float8 AS rating,
+    e.emotion,
+    e.notes,
+    m.place AS memory_place,
+    m.description AS memory_description,
+    m.photo AS memory_photo
+  FROM diary_entries AS e
+  LEFT JOIN diary_memories AS m ON m.entry_id = e.id
+`;
+
+function mapEntry(row: EntryRow): DiaryEntry {
+  let memory: DiaryEntry['memory'];
+
+  if (row.memory_place !== null) {
+    if (row.memory_description === null) {
+      throw new Error(`У воспоминания записи ${row.id} отсутствует описание`);
+    }
+
+    memory = {
+      place: row.memory_place,
+      description: row.memory_description,
+      ...(row.memory_photo !== null ? { photo: row.memory_photo } : {}),
+    };
   }
 
-  findOne(id: number): DiaryEntry {
-    const entry = this.entries.find((item) => item.id === id);
+  return {
+    id: Number(row.id),
+    trackId: row.track_id,
+    dateHeard: row.date_heard,
+    rating: row.rating,
+    emotion: row.emotion,
+    notes: row.notes,
+    ...(memory !== undefined ? { memory } : {}),
+  };
+}
 
-    if (!entry) {
+function isForeignKeyViolation(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    error.code === '23503'
+  );
+}
+
+@Injectable()
+export class EntriesService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly tracksService: TracksService,
+  ) {}
+
+  async findAll(): Promise<DiaryEntry[]> {
+    const { rows } = await this.database.query<EntryRow>(
+      `${ENTRY_SELECT} ORDER BY e.id`,
+    );
+    return rows.map(mapEntry);
+  }
+
+  async findOne(id: number): Promise<DiaryEntry> {
+    const { rows } = await this.database.query<EntryRow>(
+      `${ENTRY_SELECT} WHERE e.id = $1`,
+      [id],
+    );
+
+    if (rows.length === 0) {
       throw new NotFoundException(`Запись с id ${id} не найдена`);
     }
 
-    return entry;
+    return mapEntry(rows[0]);
   }
 
-  create(dto: CreateEntryDto): DiaryEntry {
-    this.tracksService.findOne(dto.trackId);
+  async create(dto: CreateEntryDto): Promise<DiaryEntry> {
+    await this.tracksService.findOne(dto.trackId);
 
-    const id =
-      this.entries.reduce(
-        (maxId, entry) => Math.max(maxId, entry.id),
-        0,
-      ) + 1;
+    try {
+      return await this.database.transaction(async (client: PoolClient) => {
+        const inserted = await client.query<InsertedIdRow>(
+          `INSERT INTO diary_entries
+            (track_id, date_heard, rating, emotion, notes)
+           VALUES ($1, $2, $3, $4, $5)
+           RETURNING id`,
+          [dto.trackId, dto.dateHeard, dto.rating, dto.emotion, dto.notes],
+        );
 
-    const entry: DiaryEntry = { id, ...dto };
-    this.entries.push(entry);
-    return entry;
+        const entryId = inserted.rows[0].id;
+
+        if (dto.memory) {
+          await client.query(
+            `INSERT INTO diary_memories
+              (entry_id, place, description, photo)
+             VALUES ($1, $2, $3, $4)`,
+            [
+              entryId,
+              dto.memory.place,
+              dto.memory.description,
+              dto.memory.photo ?? null,
+            ],
+          );
+        }
+
+        const { rows } = await client.query<EntryRow>(
+          `${ENTRY_SELECT} WHERE e.id = $1`,
+          [entryId],
+        );
+
+        if (rows.length === 0) {
+          throw new Error(`Созданная запись ${entryId} не найдена`);
+        }
+
+        return mapEntry(rows[0]);
+      });
+    } catch (error) {
+      if (isForeignKeyViolation(error)) {
+        throw new NotFoundException(`Трек с id ${dto.trackId} не найден`);
+      }
+      throw error;
+    }
   }
 
-    update(id: number, dto: UpdateEntryDto): DiaryEntry {
-    const existingEntry = this.findOne(id);
-
+  async update(id: number, dto: UpdateEntryDto): Promise<DiaryEntry> {
     if (dto.trackId !== undefined) {
-      this.tracksService.findOne(dto.trackId);
+      await this.tracksService.findOne(dto.trackId);
     }
 
-    const updatedEntry: DiaryEntry = {
-      ...existingEntry,
-      ...(dto.trackId !== undefined ? { trackId: dto.trackId } : {}),
-      ...(dto.dateHeard !== undefined ? { dateHeard: dto.dateHeard } : {}),
-      ...(dto.rating !== undefined ? { rating: dto.rating } : {}),
-      ...(dto.emotion !== undefined ? { emotion: dto.emotion } : {}),
-      ...(dto.notes !== undefined ? { notes: dto.notes } : {}),
-      ...(dto.memory !== undefined ? { memory: dto.memory } : {}),
-      id,
-    };
+    try {
+      return await this.database.transaction(async (client: PoolClient) => {
+        const updated = await client.query(
+          `UPDATE diary_entries
+           SET track_id = COALESCE($2::integer, track_id),
+               date_heard = COALESCE($3::date, date_heard),
+               rating = COALESCE($4::numeric, rating),
+               emotion = COALESCE($5::text, emotion),
+               notes = COALESCE($6::text, notes)
+           WHERE id = $1
+           RETURNING id`,
+          [
+            id,
+            dto.trackId ?? null,
+            dto.dateHeard ?? null,
+            dto.rating ?? null,
+            dto.emotion ?? null,
+            dto.notes ?? null,
+          ],
+        );
 
-    const index = this.entries.findIndex((entry) => entry.id === id);
-    this.entries[index] = updatedEntry;
+        if (updated.rowCount === 0) {
+          throw new NotFoundException(`Запись с id ${id} не найдена`);
+        }
 
-    return updatedEntry;
+        if (dto.memory) {
+          await client.query(
+            `INSERT INTO diary_memories
+              (entry_id, place, description, photo)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (entry_id) DO UPDATE
+             SET place = EXCLUDED.place,
+                 description = EXCLUDED.description,
+                 photo = EXCLUDED.photo`,
+            [
+              id,
+              dto.memory.place,
+              dto.memory.description,
+              dto.memory.photo ?? null,
+            ],
+          );
+        }
+
+        const { rows } = await client.query<EntryRow>(
+          `${ENTRY_SELECT} WHERE e.id = $1`,
+          [id],
+        );
+
+        if (rows.length === 0) {
+          throw new NotFoundException(`Запись с id ${id} не найдена`);
+        }
+
+        return mapEntry(rows[0]);
+      });
+    } catch (error) {
+      if (isForeignKeyViolation(error) && dto.trackId !== undefined) {
+        throw new NotFoundException(`Трек с id ${dto.trackId} не найден`);
+      }
+      throw error;
+    }
   }
 
-  remove(id: number): void {
-    this.findOne(id);
-    const index = this.entries.findIndex((entry) => entry.id === id);
-    this.entries.splice(index, 1);
+  async remove(id: number): Promise<void> {
+    const result = await this.database.query(
+      'DELETE FROM diary_entries WHERE id = $1',
+      [id],
+    );
+
+    if (result.rowCount === 0) {
+      throw new NotFoundException(`Запись с id ${id} не найдена`);
+    }
   }
 }
