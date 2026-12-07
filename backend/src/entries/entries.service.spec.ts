@@ -48,7 +48,7 @@ describe('EntriesService', () => {
       ],
     });
 
-    await expect(service.findAll()).resolves.toEqual([
+    await expect(service.findAll(7)).resolves.toEqual([
       {
         id: 1,
         trackId: 2,
@@ -62,6 +62,8 @@ describe('EntriesService', () => {
         },
       },
     ]);
+    expect(databaseMock.query.mock.calls[0][0]).toContain('e.user_id = $1');
+    expect(databaseMock.query.mock.calls[0][1]).toEqual([7]);
   });
 
   it('deletes a memory when an update explicitly clears it', async () => {
@@ -89,7 +91,7 @@ describe('EntriesService', () => {
 
     databaseMock.transaction.mockImplementation((work) => work(client));
 
-    await expect(service.update(1, { memory: null })).resolves.toEqual({
+    await expect(service.update(1, { memory: null }, 7)).resolves.toEqual({
       id: 1,
       trackId: 2,
       dateHeard: '2026-02-13',
@@ -102,5 +104,7 @@ describe('EntriesService', () => {
       'DELETE FROM diary_memories WHERE entry_id = $1',
       [1],
     ]);
+    expect(queryMock.mock.calls[0][0]).toContain('user_id = $7');
+    expect(queryMock.mock.calls[0][1]).toEqual([1, null, null, null, null, null, 7]);
   });
 });

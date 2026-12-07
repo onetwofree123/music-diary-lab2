@@ -41,13 +41,15 @@ describe('CollectionService', () => {
       ],
     });
 
-    await expect(service.findAll()).resolves.toEqual([
+    await expect(service.findAll(7)).resolves.toEqual([
       {
         id: 1,
         trackId: 1,
         addedAt: '2026-12-01T15:39:52.927Z',
       },
     ]);
+    expect(databaseMock.query.mock.calls[0][0]).toContain('user_id = $1');
+    expect(databaseMock.query.mock.calls[0][1]).toEqual([7]);
   });
 
   it('reports a conflict when the track is already in the collection', async () => {
@@ -58,7 +60,7 @@ describe('CollectionService', () => {
     });
     databaseMock.query.mockRejectedValue(duplicateError);
 
-    await expect(service.create({ trackId: 1 })).rejects.toThrow(
+    await expect(service.create({ trackId: 1 }, 7)).rejects.toThrow(
       ConflictException,
     );
   });

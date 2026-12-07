@@ -56,6 +56,17 @@ button, input, select, textarea { font: inherit; }
 }
 .nav-link:hover, .nav-link:focus-visible { background: rgba(10, 10, 10, 0.16); transform: translateX(2px); }
 .nav-link.active { background: rgba(10, 10, 10, 0.24); opacity: 1; }
+.sidebar-account { display: grid; gap: 12px; margin-top: auto; padding: 18px 10px 0; color: var(--muted); }
+.sidebar-account span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-logout, .auth-switch { width: fit-content; padding: 0; border: 0; color: var(--text); background: transparent; text-align: left; text-decoration: underline; cursor: pointer; }
+.sidebar-logout:hover, .auth-switch:hover { color: white; }
+.auth-page { display: grid; min-height: 100vh; place-items: center; padding: 24px; }
+.auth-card { width: min(100%, 480px); padding: 34px; border: 1px solid var(--line); border-radius: 24px; background: var(--panel); box-shadow: var(--shadow); }
+.auth-logo { margin-bottom: 30px; }
+.auth-card h1 { margin: 0 0 10px; font-size: 2rem; }
+.auth-description { margin: 0 0 24px; color: var(--muted); line-height: 1.5; }
+.auth-form { gap: 18px; }
+.auth-loading { display: grid; min-height: 100vh; place-items: center; color: var(--muted); }
 
 .main-panel {
   flex: 1;

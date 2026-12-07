@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConfigService } from '@nestjs/config';
 import { EntriesController } from './entries.controller.js';
 import { EntriesService } from './entries.service.js';
 
@@ -9,6 +10,7 @@ describe('EntriesController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [EntriesController],
       providers: [
+        { provide: ConfigService, useValue: { get: vi.fn() } },
         {
           provide: EntriesService,
           useValue: {},

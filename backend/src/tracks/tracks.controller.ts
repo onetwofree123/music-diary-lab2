@@ -5,8 +5,10 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { AuthGuard } from '../auth/auth.guard.js';
 import { CreateTrackDto } from './dto/create-track.dto.js';
 import type { Track } from './track.interface.js';
 import { TracksService } from './tracks.service.js';
@@ -33,6 +35,8 @@ export class TracksController {
   }
 
   @Post()
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Добавить трек в каталог' })
   @ApiResponse({ status: 201, description: 'Трек создан.' })
   @ApiResponse({ status: 400, description: 'Данные трека не прошли проверку.' })

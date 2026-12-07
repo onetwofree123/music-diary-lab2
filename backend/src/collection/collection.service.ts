@@ -50,20 +50,24 @@ export class CollectionService {
     private readonly tracksService: TracksService,
   ) {}
 
-  async findAll(): Promise<CollectionItem[]> {
+  async findAll(userId: number): Promise<CollectionItem[]> {
     const { rows } = await this.database.query<CollectionRow>(
-      `${COLLECTION_SELECT} ORDER BY id`,
+      `${COLLECTION_SELECT} WHERE user_id = $1 ORDER BY id`,
+      [userId],
     );
     return rows.map(mapCollectionItem);
   }
 
-  async create(dto: CreateCollectionItemDto): Promise<CollectionItem> {
+  async create(
+    dto: CreateCollectionItemDto,
+    userId: number,
+  ): Promise<CollectionItem> {
     await this.tracksService.findOne(dto.trackId);
 
     try {
       const { rows } = await this.database.query<CollectionRow>(
-        `INSERT INTO collection_items (track_id)
-         VALUES ($1)
+        `INSERT INTO collection_items (track_id, user_id)
+         VALUES ($1, $2)
          RETURNING
            id,
            track_id,
@@ -71,7 +75,7 @@ export class CollectionService {
              added_at AT TIME ZONE 'UTC',
              'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'
            ) AS added_at`,
-        [dto.trackId],
+        [dto.trackId, userId],
       );
 
       return mapCollectionItem(rows[0]);
@@ -85,10 +89,10 @@ export class CollectionService {
     }
   }
 
-  async remove(trackId: number): Promise<void> {
+  async remove(trackId: number, userId: number): Promise<void> {
     const result = await this.database.query(
-      'DELETE FROM collection_items WHERE track_id = $1',
-      [trackId],
+      'DELETE FROM collection_items WHERE track_id = $1 AND user_id = $2',
+      [trackId, userId],
     );
 
     if (result.rowCount === 0) {

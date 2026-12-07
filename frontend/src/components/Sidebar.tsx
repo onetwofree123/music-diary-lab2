@@ -1,6 +1,12 @@
 import { NavLink } from 'react-router-dom'
 
-function Sidebar() {
+function Sidebar({
+  userName,
+  onLogout,
+}: {
+  userName: string
+  onLogout: () => void
+}) {
   return (
     <aside className="sidebar">
       <header className="sidebar-header">
@@ -17,6 +23,12 @@ function Sidebar() {
         <NavLink className="nav-link" to="/memories">Воспоминания</NavLink>
         <NavLink className="nav-link" to="/profile">Профиль</NavLink>
       </nav>
+      <div className="sidebar-account">
+        <span title={userName}>{userName}</span>
+        <button className="sidebar-logout" type="button" onClick={onLogout}>
+          Выйти
+        </button>
+      </div>
     </aside>
   )
 }

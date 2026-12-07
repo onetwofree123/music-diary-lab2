@@ -26,14 +26,10 @@ describe('Music Diary API (e2e)', () => {
       });
   });
 
-  it('GET /collection returns the initial collection', () => {
+  it('GET /collection requires authentication', () => {
     return request(app.getHttpServer())
       .get('/collection')
-      .expect(200)
-      .expect((response) => {
-        expect(Array.isArray(response.body)).toBe(true);
-        expect(response.body.length).toBeGreaterThan(0);
-      });
+      .expect(401);
   });
 
   afterEach(async () => {

@@ -1,6 +1,6 @@
 # Music Diary
 
-Учебное SPA-приложение музыкального дневника на React и TypeScript. Каталог треков, записи дневника и личная коллекция обслуживаются NestJS REST API; профиль пока использует JSON Server.
+Учебное SPA-приложение музыкального дневника на React и TypeScript. NestJS REST API хранит данные в PostgreSQL, поддерживает регистрацию и вход; записи дневника, коллекция и профиль разделены по аккаунтам.
 
 ## Карта проекта
 
@@ -9,18 +9,20 @@ music-diary-lab2/
 ├── backend/                  # NestJS API и работа с PostgreSQL
 │   ├── src/
 │   │   ├── collection/       # API личной коллекции
-│   │   ├── database/         # Подключение к PostgreSQL
+│   │   ├── auth/             # Регистрация, вход, токены и защита API
+│   │   ├── database/         # Подключение и SQL-миграции PostgreSQL
 │   │   ├── entries/          # API записей дневника и DTO
+│   │   ├── profile/          # API профиля аккаунта
 │   │   ├── tracks/           # API каталога треков
 │   │   ├── app.module.ts     # Подключение модулей приложения
 │   │   └── main.ts           # Запуск API, валидация и Swagger
 │   ├── test/                 # E2E-тесты backend
-│   └── .env                  # Локальные настройки БД, не добавлять в Git
-├── frontend/                 # React-приложение и JSON Server для профиля
+│   └── .env                  # Локальные настройки БД и токенов, не добавлять в Git
+├── frontend/                 # React-приложение
 │   ├── public/
 │   │   └── assets/images/    # Обложки треков и фото воспоминаний
 │   ├── src/
-│   │   ├── api/              # HTTP-запросы к backend и JSON Server
+│   │   ├── api/              # HTTP-запросы к backend и авторизация
 │   │   ├── components/       # Переиспользуемые UI-компоненты
 │   │   ├── context/          # Общее состояние аудиоплеера
 │   │   ├── hooks/            # Загрузка данных и состояние страниц
@@ -30,8 +32,8 @@ music-diary-lab2/
 │   │   ├── utils/            # Вспомогательные функции
 │   │   ├── App.tsx           # Маршруты и композиция страниц
 │   │   └── main.tsx          # Точка входа frontend
-│   ├── db.json               # Данные профиля для JSON Server
-│   ├── routes.json           # Маршрут /profile для JSON Server
+│   ├── db.json               # Архив старых данных JSON Server
+│   ├── routes.json           # Старые маршруты JSON Server
 │   ├── package.json          # Команды и зависимости frontend
 │   ├── package-lock.json     # Зафиксированные версии frontend-зависимостей
 │   ├── vite.config.ts        # Конфигурация Vite
@@ -68,18 +70,18 @@ music-diary-lab2/
    DB_USER=music_diary_app
    DB_PASSWORD=укажи_свой_пароль
    DB_NAME=music_diary
+   JWT_SECRET=вставь_случайную_строку_не_короче_32_байт
    ```
 
-   Не добавляй этот файл в Git и не публикуй пароль.
+   Секрет можно создать командой `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Не добавляй `.env` в Git и не публикуй пароль или JWT-секрет.
 
-4. Запусти JSON Server из папки `frontend` в отдельном терминале:
+4. Примени миграцию авторизации из `backend` (она добавляет таблицу аккаунтов и владельца для личных данных):
 
    ```powershell
-   cd frontend
-   npm.cmd run api
+   psql -h localhost -p 5432 -U postgres -d music_diary -f .\src\database\migrations\001_auth.sql
    ```
 
-   Он обслуживает профиль по адресу `http://localhost:3001`.
+   Запусти команду от владельца БД/таблиц (например, `postgres`); потребуется пароль этой роли. Существующие записи и элементы коллекции без владельца будут переданы первому зарегистрированному аккаунту.
 
 5. Запусти NestJS из папки `backend`:
 
@@ -98,7 +100,7 @@ music-diary-lab2/
 
    Vite выведет адрес приложения, обычно `http://localhost:5173`.
 
-Frontend, NestJS и JSON Server должны оставаться запущенными в отдельных терминалах. JSON Server пока нужен только для профиля. Остановка через `Ctrl+C`.
+Frontend и NestJS должны оставаться запущенными в отдельных терминалах. JSON Server больше не нужен для работы приложения; файлы `frontend/db.json` и `frontend/routes.json` оставлены как архив старого профиля. Остановка через `Ctrl+C`.
 
 ## Проверки и команды
 
@@ -123,9 +125,12 @@ npm.cmd run test:e2e
 
 | Метод | Путь | Назначение |
 |---|---|---|
+| POST | `/auth/register` | Создать аккаунт; email и пароль |
+| POST | `/auth/login` | Войти и получить access token |
+| GET | `/auth/me` | Получить текущий аккаунт |
 | GET | `/tracks` | Получить список треков |
 | GET | `/tracks/:id` | Получить один трек |
-| POST | `/tracks` | Создать трек |
+| POST | `/tracks` | Создать трек (требуется вход) |
 | GET | `/collection` | Получить личную коллекцию |
 | POST | `/collection` | Добавить трек в коллекцию |
 | DELETE | `/collection/:trackId` | Удалить трек из коллекции |
@@ -134,25 +139,17 @@ npm.cmd run test:e2e
 | POST | `/entries` | Создать запись дневника |
 | PATCH | `/entries/:id` | Обновить запись дневника |
 | DELETE | `/entries/:id` | Удалить запись дневника |
+| GET | `/profile` | Получить свой профиль |
+| PATCH | `/profile` | Обновить свой профиль |
 
-Swagger UI доступен по адресу `http://localhost:3000/api/docs`. Треки, записи дневника и личная коллекция хранятся в PostgreSQL (база `music_diary`) и сохраняются после перезапуска backend. Профиль пока обслуживается JSON Server. Настройки PostgreSQL находятся в `backend/.env`; файл содержит пароль и не должен попадать в Git.
+Кроме регистрации и входа, endpoints записей, коллекции и профиля требуют `Authorization: Bearer <token>`. Access token хранится в `sessionStorage` браузера и действует 8 часов. Каждый пользователь видит только собственные записи и коллекцию; каталог треков общий. Пароли хранятся в виде хешей scrypt. Swagger UI доступен по адресу `http://localhost:3000/api/docs`. Настройки PostgreSQL и JWT находятся в `backend/.env`; файл содержит секреты и не должен попадать в Git.
 
-### JSON Server (`http://localhost:3001`)
+Дневниковая запись хранит связь с треком через `trackId`; название и исполнитель берутся из общего каталога.
 
-Данные JSON Server хранятся в `frontend/db.json`. Файл `frontend/routes.json` задаёт rewrite для `/profile`, который обращается к ресурсу `/profiles/1`.
-
-| Метод | Путь | Назначение |
-|---|---|---|
-| GET | `/profile` | Получить профиль |
-| PUT | `/profile` | Сохранить профиль |
-
-Дневниковая запись хранит связь с треком через `trackId`; название и исполнитель берутся из каталога.
-
-По умолчанию frontend обращается к NestJS на порту `3000`, а к JSON Server — на `3001`. Чтобы задать адреса API, создай `frontend/.env.local`:
+По умолчанию frontend обращается к NestJS на порту `3000`. Чтобы задать адрес API, создай `frontend/.env.local`:
 
 ```text
 VITE_NEST_API_URL=http://localhost:3000
-VITE_JSON_SERVER_URL=http://localhost:3001
 ```
 
 Если запускаешь NestJS на другом порту, укажи этот же адрес в `VITE_NEST_API_URL`.

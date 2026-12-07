@@ -1,4 +1,5 @@
 import type { CollectionItem } from '../types/collection'
+import { apiFetch } from './authApi'
 import { nestApiUrl } from './config'
 
 const collectionUrl = `${nestApiUrl}/collection`
@@ -15,7 +16,7 @@ function isCollectionItem(value: unknown): value is CollectionItem {
 }
 
 export async function getCollection(): Promise<CollectionItem[]> {
-  const response = await fetch(collectionUrl)
+  const response = await apiFetch(collectionUrl)
   if (!response.ok) {
     throw new Error(`Не удалось загрузить коллекцию: HTTP ${response.status}`)
   }
@@ -29,7 +30,7 @@ export async function getCollection(): Promise<CollectionItem[]> {
 }
 
 export async function addTrackToCollection(trackId: number): Promise<CollectionItem> {
-  const response = await fetch(collectionUrl, {
+  const response = await apiFetch(collectionUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ trackId }),
@@ -48,7 +49,7 @@ export async function addTrackToCollection(trackId: number): Promise<CollectionI
 }
 
 export async function removeTrackFromCollection(trackId: number): Promise<void> {
-  const response = await fetch(`${collectionUrl}/${trackId}`, { method: 'DELETE' })
+  const response = await apiFetch(`${collectionUrl}/${trackId}`, { method: 'DELETE' })
   if (!response.ok) {
     throw new Error(`Не удалось удалить трек из коллекции: HTTP ${response.status}`)
   }

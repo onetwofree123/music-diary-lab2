@@ -1,6 +1,6 @@
 # Music Diary API
 
-NestJS REST API for the music diary. Tracks, diary entries, and the personal collection are stored in PostgreSQL. The profile is served separately by JSON Server.
+NestJS REST API for the music diary. PostgreSQL stores the shared track catalog and each account's private diary, collection, and profile.
 
 ## Requirements
 
@@ -18,9 +18,26 @@ DB_PORT=5432
 DB_USER=music_diary_app
 DB_PASSWORD=your-local-password
 DB_NAME=music_diary
+JWT_SECRET=generate-a-random-secret-at-least-32-bytes-long
 ```
 
-Keep the real password private. Do not commit `.env` to Git.
+Generate the JWT secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Keep both secrets private and do not commit `.env` to Git.
+
+## Database migration
+
+After creating the lab tables, apply the auth migration from this directory:
+
+```powershell
+psql -h localhost -p 5432 -U postgres -d music_diary -f .\src\database\migrations\001_auth.sql
+```
+
+Run the migration as the database/table owner (for example, `postgres`); the app role may not have DDL permissions. It creates the users table and adds owner columns to diary entries and collection items. Existing ownerless personal data is assigned to the first account registered after migration.
+
+## Accounts
+
+Registration is open-ended: users can create their own accounts. Passwords are stored as scrypt hashes. Diary entries, collection items, and profile are private to the authenticated user; the track catalog is shared. Access tokens are bearer tokens stored in the browser session and expire after eight hours.
+
+For production deployment, use HTTPS and add protections such as rate limiting and account recovery before exposing public registration.
 
 ## Run
 

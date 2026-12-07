@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import AuthPage from './pages/AuthPage'
 import Sidebar from './components/Sidebar'
 import TracksGate from './components/TracksGate'
 import { useCollection } from './hooks/useCollection'
@@ -11,10 +12,40 @@ import MemoriesPage from './pages/MemoriesPage'
 import ProfilePage from './pages/ProfilePage'
 import TrackDetailsPage from './pages/TrackDetailsPage'
 import GlobalPlayer from './components/player/GlobalPlayer'
+import { useAuth } from './context/useAuth'
 
 function App() {
+  const { user, isLoading, logout } = useAuth()
+
+  if (isLoading) {
+    return <p className="auth-loading" role="status">Проверяем сессию...</p>
+  }
+
+  if (!user) {
+    return <AuthPage />
+  }
+
+  return (
+    <AuthenticatedApp
+      key={user.id}
+      onLogout={logout}
+      userId={user.id}
+      userName={user.name}
+    />
+  )
+}
+
+function AuthenticatedApp({
+  onLogout,
+  userId,
+  userName,
+}: {
+  onLogout: () => void
+  userId: number
+  userName: string
+}) {
   const tracks = useTracks()
-  const diary = useDiaryEntries()
+  const diary = useDiaryEntries(userId)
   const collection = useCollection()
   const collectionItems = collection.state.status === 'success'
     ? collection.state.items
@@ -32,7 +63,7 @@ function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar />
+      <Sidebar userName={userName} onLogout={onLogout} />
       <main className="main-panel">
         <Routes>
           <Route

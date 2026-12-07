@@ -1,4 +1,5 @@
 import type { DiaryEntry } from '../types/diary'
+import { apiFetch } from './authApi'
 import { nestApiUrl } from './config'
 
 const diaryApiUrl = `${nestApiUrl}/entries`
@@ -45,7 +46,7 @@ async function readEntryResponse(response: Response, action: string): Promise<Di
 }
 
 export async function getDiaryEntries(): Promise<DiaryEntry[]> {
-  const response = await fetch(diaryApiUrl)
+  const response = await apiFetch(diaryApiUrl)
 
   if (!response.ok) {
     throw new Error(`Не удалось загрузить записи дневника: HTTP ${response.status}`)
@@ -77,7 +78,7 @@ function toUpdateEntryPayload(entry: DiaryEntry) {
 }
 
 export async function createDiaryEntry(entry: DiaryEntry): Promise<DiaryEntry> {
-  const response = await fetch(diaryApiUrl, {
+  const response = await apiFetch(diaryApiUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(toEntryPayload(entry)),
@@ -87,7 +88,7 @@ export async function createDiaryEntry(entry: DiaryEntry): Promise<DiaryEntry> {
 }
 
 export async function updateDiaryEntry(entry: DiaryEntry): Promise<DiaryEntry> {
-  const response = await fetch(`${diaryApiUrl}/${entry.id}`, {
+  const response = await apiFetch(`${diaryApiUrl}/${entry.id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(toUpdateEntryPayload(entry)),
@@ -97,7 +98,7 @@ export async function updateDiaryEntry(entry: DiaryEntry): Promise<DiaryEntry> {
 }
 
 export async function deleteDiaryEntry(id: number): Promise<void> {
-  const response = await fetch(`${diaryApiUrl}/${id}`, { method: 'DELETE' })
+  const response = await apiFetch(`${diaryApiUrl}/${id}`, { method: 'DELETE' })
 
   if (!response.ok) {
     throw new Error(`Не удалось удалить запись: HTTP ${response.status}`)

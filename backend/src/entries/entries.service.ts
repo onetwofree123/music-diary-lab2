@@ -78,17 +78,18 @@ export class EntriesService {
     private readonly tracksService: TracksService,
   ) {}
 
-  async findAll(): Promise<DiaryEntry[]> {
+  async findAll(userId: number): Promise<DiaryEntry[]> {
     const { rows } = await this.database.query<EntryRow>(
-      `${ENTRY_SELECT} ORDER BY e.id`,
+      `${ENTRY_SELECT} WHERE e.user_id = $1 ORDER BY e.id`,
+      [userId],
     );
     return rows.map(mapEntry);
   }
 
-  async findOne(id: number): Promise<DiaryEntry> {
+  async findOne(id: number, userId: number): Promise<DiaryEntry> {
     const { rows } = await this.database.query<EntryRow>(
-      `${ENTRY_SELECT} WHERE e.id = $1`,
-      [id],
+      `${ENTRY_SELECT} WHERE e.id = $1 AND e.user_id = $2`,
+      [id, userId],
     );
 
     if (rows.length === 0) {
@@ -98,17 +99,24 @@ export class EntriesService {
     return mapEntry(rows[0]);
   }
 
-  async create(dto: CreateEntryDto): Promise<DiaryEntry> {
+  async create(dto: CreateEntryDto, userId: number): Promise<DiaryEntry> {
     await this.tracksService.findOne(dto.trackId);
 
     try {
       return await this.database.transaction(async (client: PoolClient) => {
         const inserted = await client.query<InsertedIdRow>(
           `INSERT INTO diary_entries
-            (track_id, date_heard, rating, emotion, notes)
-           VALUES ($1, $2, $3, $4, $5)
+            (user_id, track_id, date_heard, rating, emotion, notes)
+           VALUES ($1, $2, $3, $4, $5, $6)
            RETURNING id`,
-          [dto.trackId, dto.dateHeard, dto.rating, dto.emotion, dto.notes],
+          [
+            userId,
+            dto.trackId,
+            dto.dateHeard,
+            dto.rating,
+            dto.emotion,
+            dto.notes,
+          ],
         );
 
         const entryId = inserted.rows[0].id;
@@ -146,7 +154,11 @@ export class EntriesService {
     }
   }
 
-  async update(id: number, dto: UpdateEntryDto): Promise<DiaryEntry> {
+  async update(
+    id: number,
+    dto: UpdateEntryDto,
+    userId: number,
+  ): Promise<DiaryEntry> {
     if (dto.trackId !== undefined) {
       await this.tracksService.findOne(dto.trackId);
     }
@@ -160,7 +172,7 @@ export class EntriesService {
                rating = COALESCE($4::numeric, rating),
                emotion = COALESCE($5::text, emotion),
                notes = COALESCE($6::text, notes)
-           WHERE id = $1
+           WHERE id = $1 AND user_id = $7
            RETURNING id`,
           [
             id,
@@ -169,6 +181,7 @@ export class EntriesService {
             dto.rating ?? null,
             dto.emotion ?? null,
             dto.notes ?? null,
+            userId,
           ],
         );
 
@@ -200,8 +213,8 @@ export class EntriesService {
         }
 
         const { rows } = await client.query<EntryRow>(
-          `${ENTRY_SELECT} WHERE e.id = $1`,
-          [id],
+          `${ENTRY_SELECT} WHERE e.id = $1 AND e.user_id = $2`,
+          [id, userId],
         );
 
         if (rows.length === 0) {
@@ -218,10 +231,10 @@ export class EntriesService {
     }
   }
 
-  async remove(id: number): Promise<void> {
+  async remove(id: number, userId: number): Promise<void> {
     const result = await this.database.query(
-      'DELETE FROM diary_entries WHERE id = $1',
-      [id],
+      'DELETE FROM diary_entries WHERE id = $1 AND user_id = $2',
+      [id, userId],
     );
 
     if (result.rowCount === 0) {

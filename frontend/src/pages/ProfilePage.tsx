@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { getProfile, updateProfile } from '../api/profileApi'
+import { useAuth } from '../context/useAuth'
 import type { Profile } from '../types/profile'
 
 function ProfilePage() {
+  const { updateUser } = useAuth()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -63,6 +65,7 @@ function ProfilePage() {
     try {
       const savedProfile = await updateProfile(profile)
       setProfile(savedProfile)
+      updateUser(savedProfile)
       setSaved(true)
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : 'Не удалось сохранить профиль.')

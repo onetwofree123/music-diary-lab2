@@ -1,7 +1,8 @@
 import type { Profile } from '../types/profile'
-import { jsonServerApiUrl } from './config'
+import { apiFetch } from './authApi'
+import { nestApiUrl } from './config'
 
-const profileUrl = `${jsonServerApiUrl}/profile`
+const profileUrl = `${nestApiUrl}/profile`
 
 function isProfile(value: unknown): value is Profile {
   if (typeof value !== 'object' || value === null) {
@@ -9,7 +10,7 @@ function isProfile(value: unknown): value is Profile {
   }
 
   const profile = value as Record<string, unknown>
-  return profile.id === 1
+  return typeof profile.id === 'number'
     && typeof profile.name === 'string'
     && typeof profile.email === 'string'
     && typeof profile.bio === 'string'
@@ -29,15 +30,19 @@ async function readProfile(response: Response, action: string): Promise<Profile>
 }
 
 export async function getProfile(): Promise<Profile> {
-  return readProfile(await fetch(profileUrl), 'Не удалось загрузить профиль')
+  return readProfile(await apiFetch(profileUrl), 'Не удалось загрузить профиль')
 }
 
 export async function updateProfile(profile: Profile): Promise<Profile> {
   return readProfile(
-    await fetch(profileUrl, {
-      method: 'PUT',
+    await apiFetch(profileUrl, {
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(profile),
+      body: JSON.stringify({
+        name: profile.name,
+        email: profile.email,
+        bio: profile.bio,
+}),
     }),
     'Не удалось сохранить профиль',
   )

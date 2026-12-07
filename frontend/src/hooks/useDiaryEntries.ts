@@ -95,23 +95,24 @@ async function loadAndMigrateDiaryEntries(): Promise<DiaryEntry[]> {
   return [...migratedEntries, ...apiEntries]
 }
 
-let pendingDiaryLoad: Promise<DiaryEntry[]> | null = null
+const pendingDiaryLoads = new Map<number, Promise<DiaryEntry[]>>()
 
-function getDiaryEntriesWithMigration(): Promise<DiaryEntry[]> {
-  if (pendingDiaryLoad) {
-    return pendingDiaryLoad
+function getDiaryEntriesWithMigration(userId: number): Promise<DiaryEntry[]> {
+  const pendingLoad = pendingDiaryLoads.get(userId)
+  if (pendingLoad) {
+    return pendingLoad
   }
 
   const loadPromise = loadAndMigrateDiaryEntries().finally(() => {
-    if (pendingDiaryLoad === loadPromise) {
-      pendingDiaryLoad = null
+    if (pendingDiaryLoads.get(userId) === loadPromise) {
+      pendingDiaryLoads.delete(userId)
     }
   })
-  pendingDiaryLoad = loadPromise
+  pendingDiaryLoads.set(userId, loadPromise)
   return loadPromise
 }
 
-export function useDiaryEntries(): {
+export function useDiaryEntries(userId: number): {
   entries: DiaryEntry[]
   state: DiaryEntriesState
   retry: () => void
@@ -125,7 +126,7 @@ export function useDiaryEntries(): {
   useEffect(() => {
     let isActive = true
 
-    getDiaryEntriesWithMigration()
+    getDiaryEntriesWithMigration(userId)
       .then((loadedEntries) => {
         if (isActive) {
           setEntries(loadedEntries)
@@ -146,7 +147,7 @@ export function useDiaryEntries(): {
     return () => {
       isActive = false
     }
-  }, [reloadKey])
+  }, [reloadKey, userId])
 
   function retry(): void {
     setState({ status: 'loading' })
