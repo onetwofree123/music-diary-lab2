@@ -43,10 +43,11 @@ CREATE TABLE IF NOT EXISTS collection_items (
   added_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-GRANT SELECT, INSERT, UPDATE, DELETE
-  ON TABLE tracks, diary_entries, diary_memories, collection_items
-  TO music_diary_app;
-
-GRANT USAGE, SELECT
-  ON SEQUENCE tracks_id_seq, diary_entries_id_seq, collection_items_id_seq
-  TO music_diary_app;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'music_diary_app') THEN
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE tracks, diary_entries, diary_memories, collection_items TO music_diary_app';
+    EXECUTE 'GRANT USAGE, SELECT ON SEQUENCE tracks_id_seq, diary_entries_id_seq, collection_items_id_seq TO music_diary_app';
+  END IF;
+END
+$$;

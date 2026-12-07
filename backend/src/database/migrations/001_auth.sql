@@ -24,5 +24,11 @@ CREATE INDEX IF NOT EXISTS diary_entries_user_id_idx
 CREATE UNIQUE INDEX IF NOT EXISTS collection_items_user_track_uidx
   ON collection_items(user_id, track_id);
 
-GRANT SELECT, INSERT, UPDATE ON TABLE users TO music_diary_app;
-GRANT USAGE, SELECT ON SEQUENCE users_id_seq TO music_diary_app;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'music_diary_app') THEN
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE users TO music_diary_app';
+    EXECUTE 'GRANT USAGE, SELECT ON SEQUENCE users_id_seq TO music_diary_app';
+  END IF;
+END
+$$;

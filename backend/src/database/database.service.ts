@@ -28,6 +28,7 @@ export class DatabaseService implements OnModuleInit, OnApplicationShutdown {
       user: config.getOrThrow<string>('DB_USER'),
       password: config.getOrThrow<string>('DB_PASSWORD'),
       database: config.getOrThrow<string>('DB_NAME'),
+      ssl: config.get<string>('DB_SSL') === 'true' ? true : undefined,
     });
   }
 
