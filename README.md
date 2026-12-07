@@ -46,7 +46,7 @@ music-diary-lab2/
 
 ## Запуск
 
-Требуются Node.js, npm и запущенный PostgreSQL. Перед стартом backend создай базу `music_diary`, роль `music_diary_app` и таблицы по SQL-схеме лабораторной работы.
+Требуются Node.js, npm и запущенный PostgreSQL. Перед стартом backend создай базу `music_diary` и роль `music_diary_app`.
 
 1. Открой терминал в папке `frontend` и установи frontend-зависимости:
 
@@ -75,13 +75,14 @@ music-diary-lab2/
 
    Секрет можно создать командой `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Не добавляй `.env` в Git и не публикуй пароль или JWT-секрет.
 
-4. Примени миграцию авторизации из `backend` (она добавляет таблицу аккаунтов и владельца для личных данных):
+4. Создай базовые таблицы и примени миграцию авторизации из `backend`. Запусти команды от владельца БД/таблиц (например, `postgres`); миграция добавляет таблицу аккаунтов и владельца для личных данных:
 
    ```powershell
+   psql -h localhost -p 5432 -U postgres -d music_diary -f .\src\database\schema.sql
    psql -h localhost -p 5432 -U postgres -d music_diary -f .\src\database\migrations\001_auth.sql
    ```
 
-   Запусти команду от владельца БД/таблиц (например, `postgres`); потребуется пароль этой роли. Существующие записи и элементы коллекции без владельца будут переданы первому зарегистрированному аккаунту.
+   Потребуется пароль роли `postgres`. Существующие записи и элементы коллекции без владельца будут переданы первому зарегистрированному аккаунту.
 
 5. Запусти NestJS из папки `backend`:
 
@@ -118,6 +119,8 @@ npm.cmd run lint
 npm.cmd test
 npm.cmd run test:e2e
 ```
+
+Ручные SQL-запросы для лабораторной №4 находятся в `backend/src/database/queries.sql`. Выполняй запросы по одному в pgAdmin или `psql`; для `INSERT`, `UPDATE` и `DELETE` соблюдай порядок, указанный в файле. Эти три запроса используют временную запись с пометкой `LAB4_SQL_DEMO`.
 
 ## REST API
 
