@@ -5,18 +5,29 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  HttpCode,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '../auth/auth.guard.js';
 import { CreateTrackDto } from './dto/create-track.dto.js';
+import { ResolveYandexLinkDto } from './dto/resolve-yandex-link.dto.js';
 import type { Track } from './track.interface.js';
-import { TracksService } from './tracks.service.js';
+import { TracksService, type YandexTrackDraft } from './tracks.service.js';
 
 @Controller('tracks')
 @ApiTags('Треки')
 export class TracksController {
   constructor(private readonly tracksService: TracksService) {}
+
+  @Post('resolve-yandex-link')
+  @UseGuards(AuthGuard)
+  @ApiBearerAuth()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Получить метаданные трека по ссылке Яндекс Музыки' })
+  resolveYandexLink(@Body() dto: ResolveYandexLinkDto): Promise<YandexTrackDraft> {
+    return this.tracksService.resolveYandexLink(dto.url);
+  }
 
   @Get()
   @ApiOperation({ summary: 'Получить список треков' })

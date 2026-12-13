@@ -10,6 +10,7 @@ import DiaryPage from './pages/DiaryPage'
 import HomePage from './pages/HomePage'
 import MemoriesPage from './pages/MemoriesPage'
 import ProfilePage from './pages/ProfilePage'
+import AddTrackPage from './pages/AddTrackPage'
 import TrackDetailsPage from './pages/TrackDetailsPage'
 import GlobalPlayer from './components/player/GlobalPlayer'
 import { useAuth } from './context/useAuth'
@@ -87,6 +88,7 @@ function AuthenticatedApp({
             }
           />
           <Route path="/tracks" element={<Navigate to="/" replace />} />
+          <Route path="/tracks/add" element={<AddTrackPage onAdded={tracks.retry} />} />
           <Route
             path="/collection"
             element={
@@ -156,8 +158,8 @@ function AuthenticatedApp({
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="*" element={<p className="empty-message">Страница не найдена.</p>} />
         </Routes>
+        <GlobalPlayer />
       </main>
-      <GlobalPlayer />
     </div>
   )
 }

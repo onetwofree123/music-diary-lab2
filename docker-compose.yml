@@ -12,6 +12,7 @@ services:
       - ./backend/src/database/schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
       - ./backend/src/database/seed.sql:/docker-entrypoint-initdb.d/15-seed.sql:ro
       - ./backend/src/database/migrations/001_auth.sql:/docker-entrypoint-initdb.d/20-auth.sql:ro
+      - ./backend/src/database/migrations/002_yandex_track_id_unique.sql:/docker-entrypoint-initdb.d/30-yandex-track-id.sql:ro
     ports:
       - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
     healthcheck:
@@ -32,6 +33,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
       DB_NAME: ${DB_NAME:?Set DB_NAME in .env}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      YANDEX_MUSIC_TOKEN: ${YANDEX_MUSIC_TOKEN:-}
       PORT: 3000
     depends_on:
       postgres:

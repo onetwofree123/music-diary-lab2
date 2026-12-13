@@ -18,6 +18,7 @@ function Sidebar({
 
       <nav className="sidebar-nav" aria-label="Навигация по сайту">
         <NavLink className="nav-link" to="/" end>Главная</NavLink>
+        <NavLink className="nav-link" to="/tracks/add">Пополнить каталог</NavLink>
         <NavLink className="nav-link" to="/collection">Моя коллекция</NavLink>
         <NavLink className="nav-link" to="/diary">Дневник</NavLink>
         <NavLink className="nav-link" to="/memories">Воспоминания</NavLink>

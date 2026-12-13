@@ -1,5 +1,8 @@
 import type { Track } from '../types/track'
 import { nestApiUrl } from './config'
+import { apiFetch } from './authApi'
+
+export type TrackDraft = Omit<Track, 'id' | 'isFeatured' | 'featuredOrder' | 'isFavorite' | 'addedAt'>
 
 function isTrack(value: unknown): value is Track {
   if (typeof value !== 'object' || value === null) {
@@ -62,4 +65,40 @@ export async function getTrackById(id: number): Promise<Track> {
   }
 
   return data
+}
+
+async function readTrackResponse(response: Response): Promise<Track> {
+  const data: unknown = await response.json()
+  if (!response.ok) {
+    const message = typeof data === 'object' && data !== null && 'message' in data
+      ? data.message
+      : `Не удалось сохранить трек: HTTP ${response.status}`
+    throw new Error(Array.isArray(message) ? message.join(' ') : String(message))
+  }
+  if (!isTrack(data)) throw new Error('API вернул трек в неожиданном формате.')
+  return data
+}
+
+export async function resolveYandexTrack(url: string): Promise<TrackDraft> {
+  const response = await apiFetch(`${nestApiUrl}/tracks/resolve-yandex-link`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url }),
+  })
+  const data: unknown = await response.json()
+  if (!response.ok) {
+    const message = typeof data === 'object' && data !== null && 'message' in data
+      ? data.message
+      : `Не удалось прочитать ссылку: HTTP ${response.status}`
+    throw new Error(Array.isArray(message) ? message.join(' ') : String(message))
+  }
+  return data as TrackDraft
+}
+
+export async function createTrack(draft: TrackDraft): Promise<Track> {
+  return readTrackResponse(await apiFetch(`${nestApiUrl}/tracks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(draft),
+  }))
 }

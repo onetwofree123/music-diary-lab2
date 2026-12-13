@@ -39,6 +39,7 @@ function HomePage({
         <div className="hero-actions">
           <Link to="/collection" className="primary-button">Моя коллекция</Link>
           <Link to="/diary" className="secondary-button">Добавить запись</Link>
+          <Link to="/tracks/add" className="secondary-button">Пополнить каталог</Link>
         </div>
       </section>
       <section className="catalog-section" aria-labelledby="catalog-heading">

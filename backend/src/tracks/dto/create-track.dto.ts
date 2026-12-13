@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsNumber,
   IsString,
+  IsOptional,
   Max,
   Min,
 } from 'class-validator';
@@ -56,4 +57,24 @@ export class CreateTrackDto {
   @IsString()
   @IsNotEmpty()
   description!: string;
+
+  @ApiProperty({ required: false, enum: ['local', 'yandex', 'youtube'] })
+  @IsOptional()
+  @IsString()
+  source?: 'local' | 'yandex' | 'youtube';
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  sourceUrl?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  yandexTrackId?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  yandexAlbumId?: string;
 }
